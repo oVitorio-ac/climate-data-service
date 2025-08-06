@@ -1,0 +1,40 @@
+# Climate Data ETL Configuration
+# This file configures the ETL pipeline and scheduler
+
+# API Configuration
+api:
+  base_url: "http://api.weatherapi.com/v1/current.json"
+
+# Cities that will be used for climate data collection
+cities:
+  - Campinas
+  - Limeira
+  - Americana
+  - Sao Paulo
+  - Rio de Janeiro
+
+# Scheduler Configuration
+schedule:
+  # Enable/disable the scheduler
+  enabled: true
+  
+  # Days of the week to run (empty = all days)
+  # Options: monday, tuesday, wednesday, thursday, friday, saturday, sunday
+  days_of_week: []
+  
+  # Start time for daily runs (format: "HH:MM")
+  # Use "00:00" to start immediately
+  start_time: "00:00"
+  
+  # Interval configuration
+  interval:
+    # Interval value (number)
+    value: 30
+    # Interval unit: seconds, minutes, or hours
+    unit: seconds
+  
+  # Maximum number of runs (null = unlimited)
+  max_runs: null
+  
+  # Run ETL immediately when scheduler starts
+  run_immediately: true

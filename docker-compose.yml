@@ -1,0 +1,69 @@
+
+
+services:
+  # Serviço ETL
+  climate-etl:
+    build: ./etl_project
+    container_name: climate-etl-service
+    restart: unless-stopped
+    environment:
+      - POSTGRESQL_HOST=${POSTGRESQL_HOST:-postgres}
+      - POSTGRESQL_PORT=${POSTGRESQL_PORT:-5432}
+      - POSTGRESQL_DB=${POSTGRESQL_DB:-climate_db}
+      - POSTGRESQL_USER=${POSTGRESQL_USER:-climate_user}
+      - POSTGRESQL_PW=${POSTGRESQL_PW:-climate_password}
+      - API_KEY=${API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./logs:/app/logs
+      - ./data:/app/data
+    networks:
+      - climate-network
+
+  # API Spring Boot
+  climate-api:
+    build: ./api
+    container_name: climate-api-service
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://${POSTGRESQL_HOST:-postgres}:${POSTGRESQL_PORT:-5432}/${POSTGRESQL_DB:-climate_db}
+      - SPRING_DATASOURCE_USERNAME=${POSTGRESQL_USER:-climate_user}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRESQL_PW:-climate_password}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - climate-network
+
+  # Banco PostgreSQL
+  postgres:
+    image: postgres:15-alpine
+    container_name: climate-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=${POSTGRESQL_DB:-climate_db}
+      - POSTGRES_USER=${POSTGRESQL_USER:-climate_user}
+      - POSTGRES_PASSWORD=${POSTGRESQL_PW:-climate_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./data/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRESQL_USER:-climate_user} -d ${POSTGRESQL_DB:-climate_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - climate-network
+
+volumes:
+  postgres_data:
+
+networks:
+  climate-network:
+    driver: bridge 
